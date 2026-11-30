@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MailPulse Studio — Bulk Email Campaign &amp; Newsletter Manager</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom subtle scrollbars and smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== SIGN-IN / SENDER PROFILE MODAL ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-200">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-fade-in">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-6 text-white">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold tracking-tight">Sender Sign-In</h2>
+              <p class="text-xs text-indigo-100">Configure your verified "From" sender identity</p>
+            </div>
+          </div>
+          <button id="close-auth-btn" type="button" class="hidden text-white/80 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition" title="Close">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sign-In Form -->
+      <form id="auth-form" class="p-6 space-y-4" novalidate>
+        <div>
+          <label for="sender-name-input" class="block text-sm font-semibold text-slate-700 mb-1">
+            Sender Display Name <span class="text-slate-400 font-normal">(Optional)</span>
+          </label>
+          <input
+            id="sender-name-input"
+            type="text"
+            placeholder="e.g., Jordan Taylor or Acme Newsletter"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <div>
+          <label for="sender-email-input" class="block text-sm font-semibold text-slate-700 mb-1">
+            "From" Sender Email Address <span class="text-rose-500">*</span>
+          </label>
+          <input
+            id="sender-email-input"
+            type="email"
+            required
+            placeholder="you@yourdomain.com"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+          <p id="auth-error-msg" class="hidden mt-1.5 text-xs font-medium text-rose-600">
+            Please enter a valid email address for your sender profile.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-600 flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>All outgoing campaign messages and compliance footers will display this address as the sender.</span>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="submit"
+            class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition cursor-pointer"
+          >
+            Sign In &amp; Continue
+          </button>
+          <button
+            id="fill-demo-sender-btn"
+            type="button"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm py-2.5 px-4 rounded-xl transition cursor-pointer"
+          >
+            Use Demo Profile
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight">MailPulse</span>
+          <span class="hidden sm:inline-block ml-1.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+            Campaign Studio
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Controls: Auto-save status, History, Active Sender Badge -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Auto-save indicator -->
+        <span id="autosave-badge" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Draft saved
+        </span>
+
+        <!-- History Drawer Trigger -->
+        <button
+          id="open-history-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:text-indigo-600 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl transition cursor-pointer"
+          title="View Sent Campaign Logs"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden sm:inline">Logs</span>
+          <span id="history-count-badge" class="bg-slate-100 text-slate-700 text-xs font-semibold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+
+        <!-- Active Sender Pill -->
+        <div id="sender-badge-container" class="flex items-center gap-1.5 bg-indigo-50/80 border border-indigo-200/80 rounded-xl pl-3 pr-1.5 py-1">
+          <div class="flex flex-col text-left max-w-[140px] sm:max-w-[220px] truncate">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-indigo-600 leading-none">From Sender</span>
+            <span id="nav-sender-display" class="text-xs font-semibold text-slate-800 truncate mt-0.5">Not signed in</span>
+          </div>
+          <button
+            id="edit-sender-btn"
+            type="button"
+            class="p-1.5 text-indigo-700 hover:bg-indigo-100 rounded-lg transition cursor-pointer"
+            title="Edit Sender Email"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </button>
+          <button
+            id="sign-out-btn"
+            type="button"
+            class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+            title="Sign Out"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ==================== LEFT COLUMN: RECIPIENTS & DELIVERY SETTINGS (5 COLS) ==================== -->
+      <section class="lg:col-span-5 space-y-6">
+
+        <!-- Card 1: Manual Recipient Input & Automatic Separation -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Manual Recipients
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Paste multiple emails below — automatically separated for sending</p>
+            </div>
+
+            <!-- CSV/TXT Upload Button -->
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 px-3 py-2 rounded-xl cursor-pointer transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Import CSV/TXT</span>
+              <input id="file-import-input" type="file" accept=".csv,.txt" class="hidden" />
+            </label>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Multi-line Paste Textarea -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="recipients-textarea" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Paste Email Addresses (Single Box)
+                </label>
+                <div class="flex items-center gap-2">
+                  <button
+                    id="load-sample-recipients-btn"
+                    type="button"
+                    class="text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                  >
+                    Paste sample list
+                  </button>
+                  <span class="text-slate-300">|</span>
+                  <button
+                    id="clear-recipients-btn"
+                    type="button"
+                    class="text-xs font-medium text-slate-500 hover:text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                id="recipients-textarea"
+                rows="5"
+                placeholder="Paste multiple emails separated by commas, spaces, semicolons, or new lines:&#10;alex@company.com, Maya Lin <maya@studio.io>; team@nonprofit.org&#10;sam@example.com"
+                class="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition custom-scrollbar font-mono text-[13px] leading-relaxed"
+              ></textarea>
+            </div>
+
+            <!-- Live Parsing Counters -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-emerald-50/80 border border-emerald-200/80 rounded-xl p-2.5 text-center">
+                <div id="count-valid" class="text-lg font-bold text-emerald-700 leading-tight">0</div>
+                <div class="text-[11px] font-semibold text-emerald-800">Valid Separated</div>
+              </div>
+              <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 text-center">
+                <div id="count-duplicates" class="text-lg font-bold text-amber-700 leading-tight">0</div>
+                <div class="text-[11px] font-semibold text-amber-800">Duplicates Removed</div>
+              </div>
+              <div class="bg-rose-50/80 border border-rose-200/80 rounded-xl p-2.5 text-center">
+                <div id="count-invalid" class="text-lg font-bold text-rose-700 leading-tight">0</div>
+                <div class="text-[11px] font-semibold text-rose-800">Invalid Detected</div>
+              </div>
+            </div>
+
+            <!-- Action Buttons for Parsing & Cleaning -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="parse-separate-btn"
+                type="button"
+                class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 px-3.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
+                </svg>
+                <span>Parse &amp; Separate</span>
+              </button>
+
+              <button
+                id="clean-list-btn"
+                type="button"
+                class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold py-2.5 px-3.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Clean Invalid &amp; Duplicates</span>
+              </button>
+            </div>
+
+            <!-- Invalid Addresses Alert Box (Visible only when invalid addresses exist) -->
+            <div id="invalid-preview-box" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs">
+              <div class="font-semibold text-rose-800 mb-1">Unrecognized entries (excluded from sending):</div>
+              <div id="invalid-tokens-list" class="text-rose-700 font-mono break-all leading-relaxed"></div>
+            </div>
+
+            <!-- Separated Interactive Recipient Chips Container -->
+            <div class="border-t border-slate-100 pt-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-semibold text-slate-700">
+                  Separated Recipient Queue (<span id="chip-header-count">0</span>)
+                </span>
+                <input
+                  id="chip-filter-input"
+                  type="text"
+                  placeholder="Filter recipients..."
+                  class="text-xs border border-slate-200 rounded-lg px-2.5 py-1 w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div
+                id="recipient-chips-container"
+                class="min-h-[110px] max-h-[220px] overflow-y-auto custom-scrollbar bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 flex flex-wrap gap-1.5 content-start"
+              >
+                <div class="w-full h-full flex flex-col items-center justify-center text-center py-6 text-slate-400">
+                  <p class="text-xs font-medium">No recipients separated yet</p>
+                  <p class="text-[11px] mt-0.5">Paste emails above to see individual separated recipient pills</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Batch Sending & Delivery Pacing Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+              Batch Pacing &amp; Dispatch Settings
+            </h3>
+            <span id="est-duration-badge" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">
+              Est. ~0.0s
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Batch Size Slider -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <span class="text-slate-600">Batch Size</span>
+                <span id="batch-size-val" class="text-indigo-700">5 / batch</span>
+              </div>
+              <input
+                id="batch-size-slider"
+                type="range"
+                min="1"
+                max="25"
+                value="5"
+                class="w-full accent-indigo-600 cursor-pointer"
+              />
+              <p class="text-[10px] text-slate-500 mt-1">Individual messages grouped per wave</p>
+            </div>
+
+            <!-- Delay Slider -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <span class="text-slate-600">Pacing Delay</span>
+                <span id="batch-delay-val" class="text-indigo-700">350 ms</span>
+              </div>
+              <input
+                id="batch-delay-slider"
+                type="range"
+                min="100"
+                max="1500"
+                step="50"
+                value="350"
+                class="w-full accent-indigo-600 cursor-pointer"
+              />
+              <p class="text-[10px] text-slate-500 mt-1">Interval between individual dispatches</p>
+            </div>
+          </div>
+
+          <!-- Primary Dispatch CTA Buttons -->
+          <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+            <button
+              id="send-campaign-btn"
+              type="button"
+              class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <span>Send Campaign (<span id="send-btn-count">0</span>)</span>
+            </button>
+
+            <button
+              id="mailto-bcc-btn"
+              type="button"
+              class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm py-3 px-3.5 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+              title="Open in your default email app with all valid recipients in BCC"
+            >
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              <span>Mail App (BCC)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RIGHT COLUMN: EMAIL COMPOSER & LIVE PREVIEW (7 COLS) ==================== -->
+      <section class="lg:col-span-7 space-y-6">
+
+        <!-- Card 3: Email Content Composer -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Compose Email Message
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Write what will be sent individually to each separated address</p>
+            </div>
+
+            <!-- Starter Templates Dropdown -->
+            <div class="flex items-center gap-2">
+              <label for="template-select" class="text-xs font-semibold text-slate-500">Template:</label>
+              <select
+                id="template-select"
+                class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              >
+                <option value="blank">Blank Message</option>
+                <option value="newsletter" selected>Monthly Community Newsletter</option>
+                <option value="event">Workshop &amp; Event Invitation</option>
+                <option value="announcement">Important Product Update</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Subject & Preheader Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="email-subject" class="text-xs font-semibold text-slate-700">
+                    Subject Line <span class="text-rose-500">*</span>
+                  </label>
+                  <span id="subject-char-count" class="text-[11px] text-slate-400">0 chars</span>
+                </div>
+                <input
+                  id="email-subject"
+                  type="text"
+                  placeholder="Enter an engaging subject line..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="email-preheader" class="text-xs font-semibold text-slate-700">
+                    Inbox Preheader <span class="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                </div>
+                <input
+                  id="email-preheader"
+                  type="text"
+                  placeholder="Short summary shown next to subject in inbox..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Formatting & Personalization Variable Toolbar -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+              <!-- Formatting Buttons -->
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-format="bold"
+                  class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white hover:shadow-xs transition cursor-pointer"
+                  title="Bold (**text**)"
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  data-format="italic"
+                  class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs italic font-serif text-slate-700 hover:bg-white hover:shadow-xs transition cursor-pointer"
+                  title="Italic (*text*)"
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  data-format="bullet"
+                  class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-white hover:shadow-xs transition cursor-pointer"
+                  title="Bullet List"
+                >
+                  • List
+                </button>
+                <button
+                  type="button"
+                  data-format="link"
+                  class="fmt-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-white hover:shadow-xs transition cursor-pointer"
+                  title="Insert Link"
+                >
+                  🔗 Link
+                </button>
+              </div>
+
+              <!-- Dynamic Variable Pills -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-medium text-slate-400 mr-0.5">Insert tag:</span>
+                <button
+                  type="button"
+                  data-var="{{recipient_name}}"
+                  class="var-btn text-[11px] font-mono font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-2 py-1 rounded-lg transition cursor-pointer"
+                >
+                  {{recipient_name}}
+                </button>
+                <button
+                  type="button"
+                  data-var="{{email}}"
+                  class="var-btn text-[11px] font-mono font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-2 py-1 rounded-lg transition cursor-pointer"
+                >
+                  {{email}}
+                </button>
+                <button
+                  type="button"
+                  data-var="{{sender_name}}"
+                  class="var-btn text-[11px] font-mono font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 px-2 py-1 rounded-lg transition cursor-pointer"
+                >
+                  {{sender_name}}
+                </button>
+              </div>
+            </div>
+
+            <!-- Email Message Body Textarea -->
+            <div>
+              <textarea
+                id="email-body"
+                rows="8"
+                placeholder="Write your email message here..."
+                class="w-full rounded-xl border border-slate-300 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition custom-scrollbar leading-relaxed"
+              ></textarea>
+            </div>
+
+            <!-- Footer Compliance Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  id="unsubscribe-toggle"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
+                />
+                <span class="text-xs font-medium text-slate-700">
+                  Include standard Unsubscribe &amp; Sender compliance footer
+                </span>
+              </label>
+
+              <span class="text-[11px] text-slate-400">
+                Supports **bold**, *italic*, and [links](url)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Live Inbox Render Preview -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h3 class="text-sm font-bold text-slate-800">Live Inbox Preview</h3>
+              <span id="preview-recipient-label" class="hidden sm:inline-block text-xs text-slate-500 truncate max-w-[200px]">
+                (Previewing for first recipient)
+              </span>
+            </div>
+
+            <!-- Desktop / Mobile Toggle -->
+            <div class="inline-flex rounded-xl bg-slate-200/80 p-1">
+              <button
+                id="preview-desktop-btn"
+                type="button"
+                class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer"
+              >
+                Desktop
+              </button>
+              <button
+                id="preview-mobile-btn"
+                type="button"
+                class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+              >
+                Mobile
+              </button>
+            </div>
+          </div>
+
+          <!-- Preview Canvas -->
+          <div class="p-4 sm:p-6 bg-slate-100/80 flex justify-center">
+            <div
+              id="preview-frame"
+              class="w-full max-w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all duration-300"
+            >
+              <!-- Simulated Email Client Header -->
+              <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/50 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 id="preview-subject" class="font-bold text-slate-900 text-base break-words">
+                    Your Subject Line Appears Here
+                  </h4>
+                  <span class="text-[11px] font-medium text-slate-400 shrink-0">Just now</span>
+                </div>
+                <p id="preview-preheader" class="text-xs text-slate-500 truncate">
+                  Inbox preheader snippet...
+                </p>
+                <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <div>
+                    <span class="font-semibold text-slate-800" id="preview-from-name">Sender Name</span>
+                    <span class="text-slate-400" id="preview-from-email">&lt;sender@domain.com&gt;</span>
+                  </div>
+                  <div class="text-slate-500">
+                    To: <span id="preview-to-email" class="font-medium text-slate-700">recipient@example.com</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Rendered Email Body -->
+              <div class="p-5 sm:p-6 space-y-4">
+                <div id="preview-body-content" class="text-sm text-slate-700 leading-relaxed space-y-3 break-words"></div>
+
+                <!-- Optional Compliance Footer -->
+                <div id="preview-footer-block" class="pt-5 mt-6 border-t border-slate-100 text-[11px] text-slate-400 space-y-1">
+                  <p>
+                    You received this message from <span id="preview-footer-sender" class="font-medium text-slate-500">sender@domain.com</span> because you are subscribed to updates.
+                  </p>
+                  <p>
+                    <span class="underline text-indigo-600 cursor-pointer">Unsubscribe</span> · <span class="underline text-slate-500 cursor-pointer">Manage Preferences</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== BATCH DISPATCH QUEUE MODAL ==================== -->
+  <div id="dispatch-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span id="dispatch-status-dot" class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+            <span id="dispatch-modal-title">Batch Campaign Dispatch</span>
+          </h3>
+          <p id="dispatch-modal-subtitle" class="text-xs text-slate-500 mt-0.5">
+            Sending separated messages individually from your sender profile
+          </p>
+        </div>
+
+        <button
+          id="close-dispatch-modal-btn"
+          type="button"
+          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition cursor-pointer"
+          title="Close Window"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progress Bar & Summary Stats -->
+      <div class="p-6 border-b border-slate-100 space-y-3">
+        <div class="flex items-center justify-between text-xs font-semibold">
+          <span id="dispatch-progress-label" class="text-slate-700">Preparing separated queue...</span>
+          <span id="dispatch-progress-percent" class="text-indigo-600">0%</span>
+        </div>
+
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            id="dispatch-progress-bar"
+            class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-200"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-600">
+          <div>
+            From: <span id="dispatch-from-display" class="font-semibold text-slate-800"></span>
+          </div>
+          <div>
+            Dispatched: <span id="dispatch-sent-counter" class="font-bold text-emerald-600">0</span> / <span id="dispatch-total-counter" class="font-bold">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Recipient Separated Delivery Log List -->
+      <div class="px-6 py-3 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-slate-600">Separated Recipient Delivery Stream</span>
+        <input
+          id="dispatch-search-input"
+          type="text"
+          placeholder="Search delivery log..."
+          class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 w-44 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <div id="dispatch-log-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100 px-6 max-h-[320px]">
+        <!-- Dynamic rows injected via JS -->
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button
+            id="pause-resume-dispatch-btn"
+            type="button"
+            class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer"
+          >
+            Pause
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="copy-dispatch-report-btn"
+            type="button"
+            class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer"
+          >
+            Copy Report
+          </button>
+          <button
+            id="export-dispatch-csv-btn"
+            type="button"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-xs transition cursor-pointer"
+          >
+            Export CSV Log
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CAMPAIGN HISTORY SLIDE-OVER DRAWER ==================== -->
+  <div id="history-drawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-md h-full shadow-2xl border-l border-slate-200 flex flex-col animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Campaign Dispatch Logs</h3>
+          <p class="text-xs text-slate-500">Saved locally in your browser</p>
+        </div>
+        <button
+          id="close-history-btn"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="history-list-container" class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+        <button
+          id="clear-history-btn"
+          type="button"
+          class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+        >
+          Clear All Logs
+        </button>
+        <button
+          id="close-history-footer-btn"
+          type="button"
+          class="bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- STORAGE KEYS & TEMPLATES --------------------
+      const STORAGE_KEYS = {
+        USER: 'mailpulse_user_v1',
+        DRAFT: 'mailpulse_draft_v1',
+        HISTORY: 'mailpulse_history_v1',
+      };
+
+      const EMAIL_TEMPLATES = {
+        blank: {
+          subject: '',
+          preheader: '',
+          body: '',
+        },
+        newsletter: {
+          subject: 'Monthly Highlights & Community Updates',
+          preheader: 'See what we shipped this month and upcoming community milestones.',
+          body: `Hi {{recipient_name}},\n\nWelcome to our monthly edition! Here are the latest updates we wanted to share directly with you ({{email}}):\n\n- **New Workflow Tools:** Faster campaign scheduling and cleaner contact management.\n- **Community Spotlight:** Over 120 members shared feedback that shaped this release.\n- **Upcoming Office Hours:** Join us live next Thursday for Q&A and product demos.\n\nRead the full release notes on our portal: [Explore Release Notes](https://example.com/updates)\n\nWarm regards,\n**{{sender_name}}**`,
+        },
+        event: {
+          subject: 'You’re Invited: Live Product Workshop & Q&A',
+          preheader: 'Reserve your spot for our interactive online session this week.',
+          body: `Hello {{recipient_name}},\n\nWe would love for you to join our upcoming interactive workshop! Because you are on our priority invite list, you have early access to register.\n\n- **Date:** Thursday at 2:00 PM EST\n- **Format:** Live Interactive Demo + Open Q&A\n- **Registered Address:** {{email}}\n\nClick below to confirm your seat:\n[Confirm My Spot](https://example.com/rsvp)\n\nHope to see you there,\n**{{sender_name}}**`,
+        },
+        announcement: {
+          subject: 'Important Update Regarding Your Account & Preferences',
+          preheader: 'A quick note from our team about upcoming improvements.',
+          body: `Hi {{recipient_name}},\n\nWe are writing to let you know about a scheduled upgrade to our communication preferences center.\n\nNo action is required on your part—your preferences for **{{email}}** remain active. If you ever wish to update how you hear from us, you can adjust your settings anytime.\n\nThank you for staying connected with us!\n\nBest,\n**{{sender_name}}**`,
+        },
+      };
+
+      const SAMPLE_RECIPIENTS_TEXT = [
+        'Maya Lin <maya.lin@designstudio.io>',
+        'alex.rivera@techcorp.com, jordan@communityhub.org; sam.patel@startup.co',
+        'Elena Rostova <elena@globalventures.net>',
+        'alex.rivera@techcorp.com', // intentional duplicate to showcase deduplication
+        'liam.oconnor@mediaworks.uk',
+        'invalid-email-entry', // intentional invalid entry to showcase validation
+        'priya.nair@cloudlabs.ai, marcus.vance@creative.agency',
+      ].join('\n');
+
+      // -------------------- CENTRAL APPLICATION STATE --------------------
+      const state = {
+        user: {
+          name: '',
+          email: '',
+          signedIn: false,
+        },
+        recipients: {
+          rawText: '',
+          validList: [], // Array of { email: string, name: string }
+          duplicatesCount: 0,
+          invalidList: [],
+          filterQuery: '',
+        },
+        composer: {
+          templateId: 'newsletter',
+          subject: EMAIL_TEMPLATES.newsletter.subject,
+          preheader: EMAIL_TEMPLATES.newsletter.preheader,
+          body: EMAIL_TEMPLATES.newsletter.body,
+          includeUnsubscribe: true,
+          previewMode: 'desktop',
+        },
+        settings: {
+          batchSize: 5,
+          delayMs: 350,
+        },
+        dispatch: {
+          isRunning: false,
+          isPaused: false,
+          timerId: null,
+          currentIndex: 0,
+          queue: [], // Array of { email, name, status: 'pending'|'sending'|'sent', timestamp }
+          searchQuery: '',
+        },
+        history: [],
+      };
+
+      // -------------------- DOM ELEMENT REFERENCES --------------------
+      const els = {
+        // Auth Modal
+        authModal: document.getElementById('auth-modal'),
+        authForm: document.getElementById('auth-form'),
+        senderNameInput: document.getElementById('sender-name-input'),
+        senderEmailInput: document.getElementById('sender-email-input'),
+        authErrorMsg: document.getElementById('auth-error-msg'),
+        closeAuthBtn: document.getElementById('close-auth-btn'),
+        fillDemoSenderBtn: document.getElementById('fill-demo-sender-btn'),
+
+        // Top Nav
+        navSenderDisplay: document.getElementById('nav-sender-display'),
+        editSenderBtn: document.getElementById('edit-sender-btn'),
+        signOutBtn: document.getElementById('sign-out-btn'),
+        autosaveBadge: document.getElementById('autosave-badge'),
+        openHistoryBtn: document.getElementById('open-history-btn'),
+        historyCountBadge: document.getElementById('history-count-badge'),
+
+        // Recipients Section
+        recipientsTextarea: document.getElementById('recipients-textarea'),
+        fileImportInput: document.getElementById('file-import-input'),
+        loadSampleRecipientsBtn: document.getElementById('load-sample-recipients-btn'),
+        clearRecipientsBtn: document.getElementById('clear-recipients-btn'),
+        countValid: document.getElementById('count-valid'),
+        countDuplicates: document.getElementById('count-duplicates'),
+        countInvalid: document.getElementById('count-invalid'),
+        parseSeparateBtn: document.getElementById('parse-separate-btn'),
+        cleanListBtn: document.getElementById('clean-list-btn'),
+        invalidPreviewBox: document.getElementById('invalid-preview-box'),
+        invalidTokensList: document.getElementById('invalid-tokens-list'),
+        chipHeaderCount: document.getElementById('chip-header-count'),
+        chipFilterInput: document.getElementById('chip-filter-input'),
+        recipientChipsContainer: document.getElementById('recipient-chips-container'),
+
+        // Batch Settings & Actions
+        batchSizeSlider: document.getElementById('batch-size-slider'),
+        batchSizeVal: document.getElementById('batch-size-val'),
+        batchDelaySlider: document.getElementById('batch-delay-slider'),
+        batchDelayVal: document.getElementById('batch-delay-val'),
+        estDurationBadge: document.getElementById('est-duration-badge'),
+        sendCampaignBtn: document.getElementById('send-campaign-btn'),
+        sendBtnCount: document.getElementById('send-btn-count'),
+        mailtoBccBtn: document.getElementById('mailto-bcc-btn'),
+
+        // Composer
+        templateSelect: document.getElementById('template-select'),
+        emailSubject: document.getElementById('email-subject'),
+        subjectCharCount: document.getElementById('subject-char-count'),
+        emailPreheader: document.getElementById('email-preheader'),
+        emailBody: document.getElementById('email-body'),
+        unsubscribeToggle: document.getElementById('unsubscribe-toggle'),
+
+        // Live Preview
+        previewDesktopBtn: document.getElementById('preview-desktop-btn'),
+        previewMobileBtn: document.getElementById('preview-mobile-btn'),
+        previewFrame: document.getElementById('preview-frame'),
+        previewRecipientLabel: document.getElementById('preview-recipient-label'),
+        previewSubject: document.getElementById('preview-subject'),
+        previewPreheader: document.getElementById('preview-preheader'),
+        previewFromName: document.getElementById('preview-from-name'),
+        previewFromEmail: document.getElementById('preview-from-email'),
+        previewToEmail: document.getElementById('preview-to-email'),
+        previewBodyContent: document.getElementById('preview-body-content'),
+        previewFooterBlock: document.getElementById('preview-footer-block'),
+        previewFooterSender: document.getElementById('preview-footer-sender'),
+
+        // Dispatch Modal
+        dispatchModal: document.getElementById('dispatch-modal'),
+        dispatchStatusDot: document.getElementById('dispatch-status-dot'),
+        dispatchModalTitle: document.getElementById('dispatch-modal-title'),
+        dispatchModalSubtitle: document.getElementById('dispatch-modal-subtitle'),
+        closeDispatchModalBtn: document.getElementById('close-dispatch-modal-btn'),
+        dispatchProgressLabel: document.getElementById('dispatch-progress-label'),
+        dispatchProgressPercent: document.getElementById('dispatch-progress-percent'),
+        dispatchProgressBar: document.getElementById('dispatch-progress-bar'),
+        dispatchFromDisplay: document.getElementById('dispatch-from-display'),
+        dispatchSentCounter: document.getElementById('dispatch-sent-counter'),
+        dispatchTotalCounter: document.getElementById('dispatch-total-counter'),
+        dispatchSearchInput: document.getElementById('dispatch-search-input'),
+        dispatchLogList: document.getElementById('dispatch-log-list'),
+        pauseResumeDispatchBtn: document.getElementById('pause-resume-dispatch-btn'),
+        copyDispatchReportBtn: document.getElementById('copy-dispatch-report-btn'),
+        exportDispatchCsvBtn: document.getElementById('export-dispatch-csv-btn'),
+
+        // History Drawer
+        historyDrawer: document.getElementById('history-drawer'),
+        closeHistoryBtn: document.getElementById('close-history-btn'),
+        closeHistoryFooterBtn: document.getElementById('close-history-footer-btn'),
+        historyListContainer: document.getElementById('history-list-container'),
+        clearHistoryBtn: document.getElementById('clear-history-btn'),
+
+        // Toast Container
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      // -------------------- UTILITY FUNCTIONS --------------------
+      const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+      function isValidEmail(email) {
+        return typeof email === 'string' && EMAIL_REGEX.test(email.trim());
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      /**
+       * Non-intrusive toast notification banner (replaces alert())
+       */
+      function showToast(message, type = 'info') {
+        const colors = {
+          success: 'bg-emerald-900 text-white border-emerald-700',
+          error: 'bg-rose-900 text-white border-rose-700',
+          warning: 'bg-amber-900 text-white border-amber-700',
+          info: 'bg-slate-900 text-white border-slate-700',
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 animate-fade-in ${colors[type] || colors.info}`;
+        toast.innerHTML = `
+          <span>${escapeHtml(message)}</span>
+          <button type="button" class="text-white/70 hover:text-white font-bold ml-2 cursor-pointer">&times;</button>
+        `;
+
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        els.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          if (toast.parentNode) {
+            toast.remove();
+          }
+        }, 4200);
+      }
+
+      /**
+       * Reliable clipboard copy compatible with iframe sandboxes
+       */
+      function copyTextToClipboard(text) {
+        try {
+          const textArea = document.createElement('textarea');
+          textArea.value = text;
+          textArea.style.position = 'fixed';
+          textArea.style.left = '-9999px';
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textArea);
+          if (successful) {
+            showToast('Copied to clipboard!', 'success');
+          } else {
+            showToast('Unable to copy text automatically.', 'warning');
+          }
+        } catch (err) {
+          showToast('Clipboard copy failed.', 'error');
+        }
+      }
+
+      // -------------------- PERSISTENCE (LOCALSTORAGE) --------------------
+      function saveStateToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+          localStorage.setItem(
+            STORAGE_KEYS.DRAFT,
+            JSON.stringify({
+              rawText: state.recipients.rawText,
+              composer: state.composer,
+              settings: state.settings,
+            })
+          );
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+
+          // Pulse auto-save badge
+          if (els.autosaveBadge) {
+            els.autosaveBadge.classList.remove('hidden');
+            els.autosaveBadge.classList.add('inline-flex');
+          }
+        } catch (err) {
+          console.warn('Storage save skipped:', err);
+        }
+      }
+
+      function loadStateFromStorage() {
+        try {
+          const savedUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER) || 'null');
+          if (savedUser && savedUser.email) {
+            state.user = savedUser;
+          }
+
+          const savedDraft = JSON.parse(localStorage.getItem(STORAGE_KEYS.DRAFT) || 'null');
+          if (savedDraft) {
+            if (typeof savedDraft.rawText === 'string') {
+              state.recipients.rawText = savedDraft.rawText;
+            }
+            if (savedDraft.composer) {
+              state.composer = { ...state.composer, ...savedDraft.composer };
+            }
+            if (savedDraft.settings) {
+              state.settings = { ...state.settings, ...savedDraft.settings };
+            }
+          }
+
+          const savedHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+          if (Array.isArray(savedHistory)) {
+            state.history = savedHistory;
+          }
+        } catch (err) {
+          console.warn('Could not restore saved state:', err);
+        }
+      }
+
+      // -------------------- RECIPIENT PARSING & SEPARATION ENGINE --------------------
+      /**
+       * Parses raw pasted text containing emails separated by commas, semicolons,
+       * newlines, tabs, or spaces, including "Display Name <email@domain.com>" entries.
+       */
+      function parseAndSeparateEmails(rawInput) {
+        const text = (rawInput || '').trim();
+        if (!text) {
+          return { validList: [], duplicatesCount: 0, invalidList: [] };
+        }
+
+        // First extract RFC-style "Name <email@domain.com>" segments so spaces inside names aren't split
+        const namedEntries = [];
+        const remainderText = text.replace(/([^,;\n\r<>"]+?)\s*<([^<>\s@]+@[^<>\s@]+)>/g, (match, rawName, rawEmail) => {
+          namedEntries.push({
+            name: rawName.replace(/^["'\s]+|["'\s]+$/g, '').trim(),
+            email: rawEmail.trim(),
+          });
+          return ' '; // replace matched segment with space
+        });
+
+        // Split remaining text by commas, semicolons, whitespace, or newlines
+        const tokens = remainderText
+          .split(/[\s,;]+/)
+          .map((t) => t.replace(/^["'<>()]+|["'<>()]+$/g, '').trim())
+          .filter(Boolean);
+
+        const seenEmails = new Set();
+        const validList = [];
+        const invalidList = [];
+        let duplicatesCount = 0;
+
+        // Process named entries first
+        for (const item of namedEntries) {
+          const normalized = item.email.toLowerCase();
+          if (isValidEmail(normalized)) {
+            if (seenEmails.has(normalized)) {
+              duplicatesCount++;
+            } else {
+              seenEmails.add(normalized);
+              validList.push({
+                email: normalized,
+                name: item.name || deriveNameFromEmail(normalized),
+              });
+            }
+          } else {
+            invalidList.push(item.email);
+          }
+        }
+
+        // Process plain email tokens
+        for (const token of tokens) {
+          const normalized = token.toLowerCase();
+          if (isValidEmail(normalized)) {
+            if (seenEmails.has(normalized)) {
+              duplicatesCount++;
+            } else {
+              seenEmails.add(normalized);
+              validList.push({
+                email: normalized,
+                name: deriveNameFromEmail(normalized),
+              });
+            }
+          } else {
+            invalidList.push(token);
+          }
+        }
+
+        return { validList, duplicatesCount, invalidList };
+      }
+
+      function deriveNameFromEmail(email) {
+        const localPart = email.split('@')[0] || 'Subscriber';
+        return localPart
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (char) => char.toUpperCase());
+      }
+
+      function syncRecipientsFromTextarea(formatClean = false) {
+        const raw = els.recipientsTextarea.value;
+        state.recipients.rawText = raw;
+
+        const parsed = parseAndSeparateEmails(raw);
+        state.recipients.validList = parsed.validList;
+        state.recipients.duplicatesCount = parsed.duplicatesCount;
+        state.recipients.invalidList = parsed.invalidList;
+
+        if (formatClean && parsed.validList.length > 0) {
+          const cleanLines = parsed.validList
+            .map((r) => (r.name && r.name !== deriveNameFromEmail(r.email) ? `${r.name} <${r.email}>` : r.email))
+            .join('\n');
+          els.recipientsTextarea.value = cleanLines;
+          state.recipients.rawText = cleanLines;
+          state.recipients.duplicatesCount = 0;
+          state.recipients.invalidList = [];
+        }
+
+        renderRecipientsUI();
+        renderLivePreview();
+        updateEstimatedDuration();
+        saveStateToStorage();
+      }
+
+      function removeSingleRecipient(emailToRemove) {
+        state.recipients.validList = state.recipients.validList.filter((r) => r.email !== emailToRemove);
+        const updatedText = state.recipients.validList
+          .map((r) => (r.name && r.name !== deriveNameFromEmail(r.email) ? `${r.name} <${r.email}>` : r.email))
+          .join('\n');
+        els.recipientsTextarea.value = updatedText;
+        state.recipients.rawText = updatedText;
+        state.recipients.duplicatesCount = 0;
+        state.recipients.invalidList = [];
+
+        renderRecipientsUI();
+        renderLivePreview();
+        updateEstimatedDuration();
+        saveStateToStorage();
+      }
+
+      function renderRecipientsUI() {
+        const { validList, duplicatesCount, invalidList, filterQuery } = state.recipients;
+
+        // Update Counters
+        els.countValid.textContent = validList.length;
+        els.countDuplicates.textContent = duplicatesCount;
+        els.countInvalid.textContent = invalidList.length;
+        els.chipHeaderCount.textContent = validList.length;
+        els.sendBtnCount.textContent = validList.length;
+
+        // Enable/Disable Clean button
+        els.cleanListBtn.disabled = duplicatesCount === 0 && invalidList.length === 0;
+
+        // Show/Hide Invalid Preview Box
+        if (invalidList.length > 0) {
+          els.invalidPreviewBox.classList.remove('hidden');
+          els.invalidTokensList.textContent = invalidList.slice(0, 15).join(', ') + (invalidList.length > 15 ? ` (+${invalidList.length - 15} more)` : '');
+        } else {
+          els.invalidPreviewBox.classList.add('hidden');
+        }
+
+        // Render Separated Recipient Pills/Chips
+        const filtered = filterQuery
+          ? validList.filter(
+              (r) =>
+                r.email.toLowerCase().includes(filterQuery.toLowerCase()) ||
+                r.name.toLowerCase().includes(filterQuery.toLowerCase())
+            )
+          : validList;
+
+        if (validList.length === 0) {
+          els.recipientChipsContainer.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-center text-center py-6 text-slate-400">
+              <p class="text-xs font-medium">No recipients separated yet</p>
+              <p class="text-[11px] mt-0.5">Paste emails above to see individual separated recipient pills</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (filtered.length === 0) {
+          els.recipientChipsContainer.innerHTML = `
+            <div class="w-full py-6 text-center text-xs text-slate-400">
+              No separated recipients match "${escapeHtml(filterQuery)}"
+            </div>
+          `;
+          return;
+        }
+
+        // Render up to 300 chips smoothly in DOM, with overflow badge if larger
+        const displaySlice = filtered.slice(0, 300);
+        const chipsHtml = displaySlice
+          .map(
+            (recipient, idx) => `
+            <span class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 text-xs px-2.5 py-1 rounded-full shadow-2xs transition group">
+              <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </span>
+              <span class="truncate max-w-[190px] font-medium" title="${escapeHtml(recipient.name)} <${escapeHtml(recipient.email)}>">
+                ${escapeHtml(recipient.email)}
+              </span>
+              <button
+                type="button"
+                data-remove-email="${escapeHtml(recipient.email)}"
+                class="remove-chip-btn text-slate-400 hover:text-rose-600 font-bold ml-0.5 cursor-pointer leading-none"
+                title="Remove ${escapeHtml(recipient.email)}"
+              >
+                &times;
+              </button>
+            </span>
+          `
+          )
+          .join('');
+
+        const overflowNotice =
+          filtered.length > 300
+            ? `<div class="w-full text-center text-[11px] font-medium text-indigo-600 pt-2">Showing first 300 of ${filtered.length} separated recipients</div>`
+            : '';
+
+        els.recipientChipsContainer.innerHTML = chipsHtml + overflowNotice;
+      }
+
+      // -------------------- AUTHENTICATION / SENDER PROFILE --------------------
+      function updateAuthUI() {
+        if (state.user.signedIn && state.user.email) {
+          els.authModal.classList.add('hidden');
+          els.closeAuthBtn.classList.remove('hidden');
+          const displayLabel = state.user.name
+            ? `${state.user.name} <${state.user.email}>`
+            : state.user.email;
+          els.navSenderDisplay.textContent = displayLabel;
+          els.navSenderDisplay.title = displayLabel;
+        } else {
+          els.authModal.classList.remove('hidden');
+          els.closeAuthBtn.classList.add('hidden');
+          els.navSenderDisplay.textContent = 'Not signed in';
+        }
+        renderLivePreview();
+      }
+
+      function openAuthModal() {
+        els.senderNameInput.value = state.user.name || '';
+        els.senderEmailInput.value = state.user.email || '';
+        els.authErrorMsg.classList.add('hidden');
+        els.authModal.classList.remove('hidden');
+      }
+
+      // -------------------- COMPOSER & LIVE PREVIEW RENDERER --------------------
+      function resolvePersonalization(text, recipient) {
+        const target = recipient || {
+          email: 'subscriber@example.com',
+          name: 'Alex Morgan',
+        };
+        const senderName = state.user.name || state.user.email.split('@')[0] || 'Sender Team';
+        const senderEmail = state.user.email || 'sender@yourdomain.com';
+
+        return String(text || '')
+          .replace(/\{\{\s*recipient_name\s*\}\}/gi, target.name)
+          .replace(/\{\{\s*email\s*\}\}/gi, target.email)
+          .replace(/\{\{\s*sender_name\s*\}\}/gi, senderName)
+          .replace(/\{\{\s*sender_email\s*\}\}/gi, senderEmail);
+      }
+
+      function formatMessageBodyToHtml(rawBody) {
+        if (!rawBody.trim()) {
+          return '<p class="text-slate-400 italic">Start typing your message in the composer above to preview it here...</p>';
+        }
+
+        const escaped = escapeHtml(rawBody);
+        const lines = escaped.split('\n');
+        let htmlOutput = '';
+        let inList = false;
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          // Apply inline bold, italic, and markdown links
+          const formattedLine = trimmed
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+            .replace(/\*(.+?)\*/g, '<em class="italic">$1</em>')
+            .replace(
+              /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+              '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-indigo-600 underline font-medium">$1</a>'
+            );
+
+          if (trimmed.startsWith('- ')) {
+            if (!inList) {
+              htmlOutput += '<ul class="list-disc pl-5 space-y-1 text-slate-700">';
+              inList = true;
+            }
+            htmlOutput += `<li>${formattedLine.slice(2)}</li>`;
+          } else {
+            if (inList) {
+              htmlOutput += '</ul>';
+              inList = false;
+            }
+            if (trimmed === '') {
+              htmlOutput += '<div class="h-2"></div>';
+            } else {
+              htmlOutput += `<p>${formattedLine}</p>`;
+            }
+          }
+        }
+
+        if (inList) {
+          htmlOutput += '</ul>';
+        }
+
+        return htmlOutput;
+      }
+
+      function renderLivePreview() {
+        const sampleRecipient = state.recipients.validList[0] || {
+          email: 'subscriber@example.com',
+          name: 'Alex Morgan',
+        };
+
+        const senderName = state.user.name || 'Your Sender Name';
+        const senderEmail = state.user.email || 'you@yourdomain.com';
+
+        // Header info
+        els.previewFromName.textContent = senderName;
+        els.previewFromEmail.textContent = `<${senderEmail}>`;
+        els.previewToEmail.textContent = sampleRecipient.email;
+        els.previewRecipientLabel.textContent = state.recipients.validList[0]
+          ? `(Previewing for ${sampleRecipient.email})`
+          : '(Sample preview)';
+
+        // Subject & Preheader
+        const resolvedSubject = resolvePersonalization(state.composer.subject, sampleRecipient).trim();
+        els.previewSubject.textContent = resolvedSubject || 'Your Subject Line Appears Here';
+
+        const resolvedPreheader = resolvePersonalization(state.composer.preheader, sampleRecipient).trim();
+        els.previewPreheader.textContent = resolvedPreheader || 'Inbox preview snippet appears here...';
+
+        // Body
+        const resolvedBody = resolvePersonalization(state.composer.body, sampleRecipient);
+        els.previewBodyContent.innerHTML = formatMessageBodyToHtml(resolvedBody);
+
+        // Compliance Footer
+        if (state.composer.includeUnsubscribe) {
+          els.previewFooterBlock.classList.remove('hidden');
+          els.previewFooterSender.textContent = senderEmail;
+        } else {
+          els.previewFooterBlock.classList.add('hidden');
+        }
+
+        // Character Counter
+        els.subjectCharCount.textContent = `${state.composer.subject.length} chars`;
+      }
+
+      function insertAtCursor(textarea, snippet) {
+        const start = textarea.selectionStart || 0;
+        const end = textarea.selectionEnd || 0;
+        const before = textarea.value.substring(0, start);
+        const after = textarea.value.substring(end);
+        textarea.value = before + snippet + after;
+        textarea.focus();
+        const newPos = start + snippet.length;
+        textarea.setSelectionRange(newPos, newPos);
+        textarea.dispatchEvent(new Event('input'));
+      }
+
+      function applyFormatting(type) {
+        const textarea = els.emailBody;
+        const start = textarea.selectionStart || 0;
+        const end = textarea.selectionEnd || 0;
+        const selected = textarea.value.substring(start, end);
+
+        let replacement = '';
+        if (type === 'bold') {
+          replacement = `**${selected || 'bold text'}**`;
+        } else if (type === 'italic') {
+          replacement = `*${selected || 'italic text'}*`;
+        } else if (type === 'bullet') {
+          replacement = `\n- ${selected || 'List item'}`;
+        } else if (type === 'link') {
+          replacement = `[${selected || 'Click Here'}](https://example.com)`;
+        }
+
+        insertAtCursor(textarea, replacement);
+      }
+
+      function updateEstimatedDuration() {
+        const count = state.recipients.validList.length;
+        const totalMs = count * state.settings.delayMs;
+        const seconds = (totalMs / 1000).toFixed(1);
+        els.estDurationBadge.textContent = `Est. ~${seconds}s`;
+      }
+
+      // -------------------- BATCH DISPATCH ENGINE --------------------
+      function startCampaignDispatch() {
+        // 1. Validate Sender
+        if (!state.user.signedIn || !isValidEmail(state.user.email)) {
+          showToast('Please sign in with a valid "From" sender email first.', 'error');
+          openAuthModal();
+          return;
+        }
+
+        // 2. Re-parse & validate separated recipients
+        syncRecipientsFromTextarea(false);
+        if (state.recipients.validList.length === 0) {
+          showToast('Please paste at least one valid recipient email address.', 'error');
+          els.recipientsTextarea.focus();
+          return;
+        }
+
+        // 3. Validate Subject & Body
+        if (!state.composer.subject.trim()) {
+          showToast('Please enter an email subject line before sending.', 'error');
+          els.emailSubject.focus();
+          return;
+        }
+        if (!state.composer.body.trim()) {
+          showToast('Please enter the message body you want to send.', 'error');
+          els.emailBody.focus();
+          return;
+        }
+
+        // Initialize Dispatch Queue with every separated recipient
+        state.dispatch.queue = state.recipients.validList.map((r) => ({
+          email: r.email,
+          name: r.name,
+          status: 'pending',
+          timestamp: '—',
+        }));
+        state.dispatch.currentIndex = 0;
+        state.dispatch.isRunning = true;
+        state.dispatch.isPaused = false;
+        state.dispatch.searchQuery = '';
+        els.dispatchSearchInput.value = '';
+
+        // Configure Modal UI
+        const fromText = state.user.name
+          ? `${state.user.name} <${state.user.email}>`
+          : state.user.email;
+        els.dispatchFromDisplay.textContent = fromText;
+        els.dispatchTotalCounter.textContent = state.dispatch.queue.length;
+        els.dispatchSentCounter.textContent = '0';
+        els.dispatchProgressBar.style.width = '0%';
+        els.dispatchProgressPercent.textContent = '0%';
+        els.dispatchModalTitle.textContent = 'Dispatching Separated Emails...';
+        els.dispatchModalSubtitle.textContent = `Sending individually in batches of ${state.settings.batchSize}`;
+        els.dispatchStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse';
+        els.pauseResumeDispatchBtn.textContent = 'Pause';
+        els.pauseResumeDispatchBtn.disabled = false;
+
+        renderDispatchLogList();
+        els.dispatchModal.classList.remove('hidden');
+
+        runDispatchLoop();
+      }
+
+      function runDispatchLoop() {
+        if (!state.dispatch.isRunning || state.dispatch.isPaused) {
+          return;
+        }
+
+        const total = state.dispatch.queue.length;
+        const idx = state.dispatch.currentIndex;
+
+        if (idx >= total) {
+          completeCampaignDispatch();
+          return;
+        }
+
+        // Process up to batchSize items per tick
+        const batchEnd = Math.min(idx + state.settings.batchSize, total);
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        for (let i = idx; i < batchEnd; i++) {
+          state.dispatch.queue[i].status = 'sent';
+          state.dispatch.queue[i].timestamp = nowTime;
+        }
+
+        state.dispatch.currentIndex = batchEnd;
+        const percent = Math.round((batchEnd / total) * 100);
+
+        els.dispatchSentCounter.textContent = batchEnd;
+        els.dispatchProgressBar.style.width = `${percent}%`;
+        els.dispatchProgressPercent.textContent = `${percent}%`;
+        els.dispatchProgressLabel.textContent = `Separating & dispatching message ${batchEnd} of ${total}...`;
+
+        renderDispatchLogList();
+
+        state.dispatch.timerId = setTimeout(runDispatchLoop, state.settings.delayMs);
+      }
+
+      function completeCampaignDispatch() {
+        state.dispatch.isRunning = false;
+        state.dispatch.isPaused = false;
+        clearTimeout(state.dispatch.timerId);
+
+        const total = state.dispatch.queue.length;
+        els.dispatchModalTitle.textContent = 'Campaign Dispatch Complete';
+        els.dispatchModalSubtitle.textContent = `All ${total} separated recipient emails processed successfully`;
+        els.dispatchProgressLabel.textContent = `Completed: ${total} individual messages sent`;
+        els.dispatchStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        els.pauseResumeDispatchBtn.textContent = 'Completed';
+        els.pauseResumeDispatchBtn.disabled = true;
+
+        // Save to Campaign History
+        const record = {
+          id: 'cmp_' + Date.now(),
+          timestamp: new Date().toLocaleString(),
+          subject: state.composer.subject.trim(),
+          sender: state.user.email,
+          totalSent: total,
+          recipients: state.dispatch.queue.map((item) => ({ ...item })),
+        };
+        state.history.unshift(record);
+        if (state.history.length > 25) {
+          state.history.pop();
+        }
+        saveStateToStorage();
+        renderHistoryDrawer();
+        showToast(`Campaign finished! ${total} separated emails dispatched.`, 'success');
+      }
+
+      function renderDispatchLogList() {
+        const query = state.dispatch.searchQuery.toLowerCase();
+        const items = query
+          ? state.dispatch.queue.filter(
+              (item) =>
+                item.email.toLowerCase().includes(query) ||
+                item.name.toLowerCase().includes(query)
+            )
+          : state.dispatch.queue;
+
+        if (items.length === 0) {
+          els.dispatchLogList.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">No matching delivery records</div>`;
+          return;
+        }
+
+        els.dispatchLogList.innerHTML = items
+          .slice(0, 250)
+          .map((item, idx) => {
+            const badgeHtml =
+              item.status === 'sent'
+                ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">✓ Sent</span>`
+                : `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Queued</span>`;
+
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-slate-400 font-mono w-6 text-right shrink-0">${idx + 1}.</span>
+                  <div class="truncate">
+                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.email)}</div>
+                    <div class="text-[11px] text-slate-400 truncate">${escapeHtml(item.name)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.timestamp)}</span>
+                  ${badgeHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function exportCsvLog(records, subjectText, senderEmail) {
+        const header = ['Index', 'Recipient Email', 'Recipient Name', 'Sender From', 'Subject', 'Status', 'Timestamp'];
+        const rows = records.map((r, i) => [
+          i + 1,
+          `"${r.email.replace(/"/g, '""')}"`,
+          `"${(r.name || '').replace(/"/g, '""')}"`,
+          `"${senderEmail.replace(/"/g, '""')}"`,
+          `"${subjectText.replace(/"/g, '""')}"`,
+          r.status,
+          `"${r.timestamp}"`,
+        ]);
+
+        const csvContent = [header.join(','), ...rows.map((row) => row.join(','))].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `campaign-delivery-log-${Date.now()}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Delivery log CSV downloaded!', 'success');
+      }
+
+      // -------------------- MAILTO BCC LAUNCHER --------------------
+      function launchDefaultMailClientBcc() {
+        syncRecipientsFromTextarea(false);
+        const list = state.recipients.validList;
+        if (list.length === 0) {
+          showToast('Add at least one valid recipient email first.', 'error');
+          return;
+        }
+
+        const bccEmails = list.map((r) => r.email).join(',');
+        const subject = encodeURIComponent(state.composer.subject || '');
+        const body = encodeURIComponent(state.composer.body || '');
+        const mailtoUrl = `mailto:?bcc=${encodeURIComponent(bccEmails)}&subject=${subject}&body=${body}`;
+
+        if (mailtoUrl.length > 1900) {
+          copyTextToClipboard(bccEmails);
+          showToast('List is large for mailto links — all separated BCC emails copied to clipboard!', 'warning');
+          return;
+        }
+
+        window.location.href = mailtoUrl;
+        showToast(`Opening mail client with ${list.length} separated BCC recipients...`, 'info');
+      }
+
+      // -------------------- CAMPAIGN HISTORY DRAWER --------------------
+      function renderHistoryDrawer() {
+        els.historyCountBadge.textContent = state.history.length;
+
+        if (state.history.length === 0) {
+          els.historyListContainer.innerHTML = `
+            <div class="text-center py-12 text-slate-400">
+              <p class="text-sm font-medium text-slate-500">No campaigns dispatched yet</p>
+              <p class="text-xs mt-1">Completed batch sends will appear here with downloadable CSV logs.</p>
+            </div>
+          `;
+          return;
+        }
+
+        els.historyListContainer.innerHTML = state.history
+          .map(
+            (item) => `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="text-xs font-bold text-slate-900 line-clamp-1">${escapeHtml(item.subject)}</h4>
+                <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
+                  ${item.totalSent} sent
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-500 space-y-0.5">
+                <div>From: <span class="font-medium text-slate-700">${escapeHtml(item.sender)}</span></div>
+                <div>Date: ${escapeHtml(item.timestamp)}</div>
+              </div>
+              <div class="pt-1 flex justify-end">
+                <button
+                  type="button"
+                  data-export-history-id="${escapeHtml(item.id)}"
+                  class="export-history-btn text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+                >
+                  Download CSV Log
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // -------------------- EVENT LISTENERS BINDING --------------------
+      function bindEvents() {
+        // Auth Form Submit
+        els.authForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameVal = els.senderNameInput.value.trim();
+          const emailVal = els.senderEmailInput.value.trim().toLowerCase();
+
+          if (!isValidEmail(emailVal)) {
+            els.authErrorMsg.classList.remove('hidden');
+            els.senderEmailInput.focus();
+            return;
+          }
+
+          els.authErrorMsg.classList.add('hidden');
+          state.user = {
+            name: nameVal,
+            email: emailVal,
+            signedIn: true,
+          };
+          saveStateToStorage();
+          updateAuthUI();
+          showToast(`Signed in as ${emailVal}`, 'success');
+        });
+
+        // Demo Profile Button
+        els.fillDemoSenderBtn.addEventListener('click', () => {
+          els.senderNameInput.value = 'Jordan Taylor';
+          els.senderEmailInput.value = 'jordan@mailpulse-demo.org';
+          els.authErrorMsg.classList.add('hidden');
+        });
+
+        // Edit Sender & Sign Out
+        els.editSenderBtn.addEventListener('click', openAuthModal);
+        els.closeAuthBtn.addEventListener('click', () => {
+          if (state.user.signedIn) {
+            els.authModal.classList.add('hidden');
+          }
+        });
+
+        els.signOutBtn.addEventListener('click', () => {
+          state.user.signedIn = false;
+          saveStateToStorage();
+          updateAuthUI();
+          showToast('Signed out of sender profile.', 'info');
+        });
+
+        // Recipients Textarea Real-time Automatic Parsing
+        els.recipientsTextarea.addEventListener('input', () => {
+          syncRecipientsFromTextarea(false);
+        });
+
+        // Parse & Separate Button
+        els.parseSeparateBtn.addEventListener('click', () => {
+          syncRecipientsFromTextarea(true);
+          showToast(`Separated ${state.recipients.validList.length} valid recipient emails.`, 'success');
+        });
+
+        // Clean Invalid & Duplicates Button
+        els.cleanListBtn.addEventListener('click', () => {
+          const removedTotal = state.recipients.duplicatesCount + state.recipients.invalidList.length;
+          syncRecipientsFromTextarea(true);
+          showToast(`Cleaned ${removedTotal} duplicate/invalid entries.`, 'success');
+        });
+
+        // Sample Recipients & Clear
+        els.loadSampleRecipientsBtn.addEventListener('click', () => {
+          els.recipientsTextarea.value = SAMPLE_RECIPIENTS_TEXT;
+          syncRecipientsFromTextarea(false);
+          showToast('Sample email list loaded and automatically separated.', 'info');
+        });
+
+        els.clearRecipientsBtn.addEventListener('click', () => {
+          els.recipientsTextarea.value = '';
+          syncRecipientsFromTextarea(false);
+          showToast('Recipient list cleared.', 'info');
+        });
+
+        // CSV / TXT File Import
+        els.fileImportInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            const content = String(event.target.result || '');
+            const existing = els.recipientsTextarea.value.trim();
+            els.recipientsTextarea.value = existing ? `${existing}\n${content}` : content;
+            syncRecipientsFromTextarea(false);
+            showToast(`Imported contacts from ${file.name}`, 'success');
+            els.fileImportInput.value = '';
+          };
+          reader.onerror = () => {
+            showToast('Failed to read the selected file.', 'error');
+          };
+          reader.readAsText(file);
+        });
+
+        // Filter Separated Chips
+        els.chipFilterInput.addEventListener('input', (e) => {
+          state.recipients.filterQuery = e.target.value;
+          renderRecipientsUI();
+        });
+
+        // Event Delegation for Removing Individual Separated Recipient Chips
+        els.recipientChipsContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('.remove-chip-btn');
+          if (!btn) return;
+          const email = btn.getAttribute('data-remove-email');
+          if (email) {
+            removeSingleRecipient(email);
+          }
+        });
+
+        // Batch Sliders
+        els.batchSizeSlider.addEventListener('input', (e) => {
+          state.settings.batchSize = Number(e.target.value);
+          els.batchSizeVal.textContent = `${state.settings.batchSize} / batch`;
+          saveStateToStorage();
+        });
+
+        els.batchDelaySlider.addEventListener('input', (e) => {
+          state.settings.delayMs = Number(e.target.value);
+          els.batchDelayVal.textContent = `${state.settings.delayMs} ms`;
+          updateEstimatedDuration();
+          saveStateToStorage();
+        });
+
+        // Templates Dropdown
+        els.templateSelect.addEventListener('change', (e) => {
+          const tplKey = e.target.value;
+          const tpl = EMAIL_TEMPLATES[tplKey];
+          if (!tpl) return;
+
+          state.composer.templateId = tplKey;
+          state.composer.subject = tpl.subject;
+          state.composer.preheader = tpl.preheader;
+          state.composer.body = tpl.body;
+
+          els.emailSubject.value = tpl.subject;
+          els.emailPreheader.value = tpl.preheader;
+          els.emailBody.value = tpl.body;
+
+          renderLivePreview();
+          saveStateToStorage();
+        });
+
+        // Composer Inputs
+        els.emailSubject.addEventListener('input', (e) => {
+          state.composer.subject = e.target.value;
+          renderLivePreview();
+          saveStateToStorage();
+        });
+
+        els.emailPreheader.addEventListener('input', (e) => {
+          state.composer.preheader = e.target.value;
+          renderLivePreview();
+          saveStateToStorage();
+        });
+
+        els.emailBody.addEventListener('input', (e) => {
+          state.composer.body = e.target.value;
+          renderLivePreview();
+          saveStateToStorage();
+        });
+
+        els.unsubscribeToggle.addEventListener('change', (e) => {
+          state.composer.includeUnsubscribe = e.target.checked;
+          renderLivePreview();
+          saveStateToStorage();
+        });
+
+        // Formatting Toolbar Buttons
+        document.querySelectorAll('.fmt-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyFormatting(btn.getAttribute('data-format'));
+          });
+        });
+
+        // Personalization Variable Buttons
+        document.querySelectorAll('.var-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            insertAtCursor(els.emailBody, btn.getAttribute('data-var'));
+          });
+        });
+
+        // Preview Desktop / Mobile Toggle
+        els.previewDesktopBtn.addEventListener('click', () => {
+          state.composer.previewMode = 'desktop';
+          els.previewFrame.classList.remove('max-w-[375px]');
+          els.previewFrame.classList.add('max-w-full');
+          els.previewDesktopBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer';
+          els.previewMobileBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        });
+
+        els.previewMobileBtn.addEventListener('click', () => {
+          state.composer.previewMode = 'mobile';
+          els.previewFrame.classList.remove('max-w-full');
+          els.previewFrame.classList.add('max-w-[375px]');
+          els.previewMobileBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer';
+          els.previewDesktopBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        });
+
+        // Send Campaign & Mailto BCC
+        els.sendCampaignBtn.addEventListener('click', startCampaignDispatch);
+        els.mailtoBccBtn.addEventListener('click', launchDefaultMailClientBcc);
+
+        // Dispatch Modal Controls
+        els.closeDispatchModalBtn.addEventListener('click', () => {
+          clearTimeout(state.dispatch.timerId);
+          state.dispatch.isRunning = false;
+          els.dispatchModal.classList.add('hidden');
+        });
+
+        els.pauseResumeDispatchBtn.addEventListener('click', () => {
+          if (!state.dispatch.isRunning) return;
+          state.dispatch.isPaused = !state.dispatch.isPaused;
+          if (state.dispatch.isPaused) {
+            clearTimeout(state.dispatch.timerId);
+            els.pauseResumeDispatchBtn.textContent = 'Resume';
+            els.dispatchModalTitle.textContent = 'Campaign Dispatch Paused';
+            els.dispatchStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+          } else {
+            els.pauseResumeDispatchBtn.textContent = 'Pause';
+            els.dispatchModalTitle.textContent = 'Dispatching Separated Emails...';
+            els.dispatchStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse';
+            runDispatchLoop();
+          }
+        });
+
+        els.dispatchSearchInput.addEventListener('input', (e) => {
+          state.dispatch.searchQuery = e.target.value;
+          renderDispatchLogList();
+        });
+
+        els.exportDispatchCsvBtn.addEventListener('click', () => {
+          exportCsvLog(state.dispatch.queue, state.composer.subject, state.user.email);
+        });
+
+        els.copyDispatchReportBtn.addEventListener('click', () => {
+          const sentCount = state.dispatch.queue.filter((i) => i.status === 'sent').length;
+          const summary = [
+            `Campaign Dispatch Summary`,
+            `From: ${state.user.email}`,
+            `Subject: ${state.composer.subject}`,
+            `Dispatched: ${sentCount} / ${state.dispatch.queue.length}`,
+            `Recipients:`,
+            ...state.dispatch.queue.map((r) => `- ${r.email} (${r.status})`),
+          ].join('\n');
+          copyTextToClipboard(summary);
+        });
+
+        // History Drawer Controls
+        els.openHistoryBtn.addEventListener('click', () => {
+          renderHistoryDrawer();
+          els.historyDrawer.classList.remove('hidden');
+        });
+
+        const closeHistory = () => els.historyDrawer.classList.add('hidden');
+        els.closeHistoryBtn.addEventListener('click', closeHistory);
+        els.closeHistoryFooterBtn.addEventListener('click', closeHistory);
+
+        els.clearHistoryBtn.addEventListener('click', () => {
+          state.history = [];
+          saveStateToStorage();
+          renderHistoryDrawer();
+          showToast('Campaign logs cleared.', 'info');
+        });
+
+        els.historyListContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('.export-history-btn');
+          if (!btn) return;
+          const id = btn.getAttribute('data-export-history-id');
+          const found = state.history.find((h) => h.id === id);
+          if (found) {
+            exportCsvLog(found.recipients, found.subject, found.sender);
+          }
+        });
+      }
+
+      // -------------------- INITIALIZATION --------------------
+      function initApp() {
+        loadStateFromStorage();
+
+        // Hydrate form controls from restored state
+        els.recipientsTextarea.value = state.recipients.rawText;
+        els.templateSelect.value = state.composer.templateId;
+        els.emailSubject.value = state.composer.subject;
+        els.emailPreheader.value = state.composer.preheader;
+        els.emailBody.value = state.composer.body;
+        els.unsubscribeToggle.checked = state.composer.includeUnsubscribe;
+
+        els.batchSizeSlider.value = state.settings.batchSize;
+        els.batchSizeVal.textContent = `${state.settings.batchSize} / batch`;
+        els.batchDelaySlider.value = state.settings.delayMs;
+        els.batchDelayVal.textContent = `${state.settings.delayMs} ms`;
+
+        bindEvents();
+        updateAuthUI();
+        syncRecipientsFromTextarea(false);
+        renderHistoryDrawer();
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
